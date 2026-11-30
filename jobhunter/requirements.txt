@@ -1,2 +1,2 @@
-django>=5.2
+django>=6.1
 anthropic>=1.0

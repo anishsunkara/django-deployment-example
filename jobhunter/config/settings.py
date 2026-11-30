@@ -131,3 +131,10 @@ MAILERS = {
 # Job hunter
 JOBHUNTER_MODEL = os.environ.get('JOBHUNTER_MODEL', 'claude-opus-5-5')
 JOBHUNTER_MAX_SEARCHES = int(os.environ.get('JOBHUNTER_MAX_SEARCHES', '25'))
+
+# People discovery (optional). Provider currently supported: "apollo".
+PEOPLE_PROVIDER = os.environ.get("PEOPLE_PROVIDER", "apollo" if os.environ.get("APOLLO_API_KEY") else "")
+APOLLO_API_KEY = os.environ.get("APOLLO_API_KEY", "")
+# Scheduled hunts: email new matches (uses MAILERS (console backend by default))
+JOBHUNTER_NOTIFY_EMAIL = os.environ.get("JOBHUNTER_NOTIFY_EMAIL", "")
+JOBHUNTER_MIN_FIT = int(os.environ.get("JOBHUNTER_MIN_FIT", "60"))

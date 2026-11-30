@@ -93,6 +93,9 @@ Overall targets: {targets}
 
 THIS HUNT: {brief}
 Return up to {n} opportunities, best fit first.
+ALREADY SEEN (do not return these again; find different firms/teams, or the same firm \
+only if it is a genuinely different team):
+{seen}
 
 For each, find the specific team/division (not just the firm), and decide whether it is an \
 advertised role or a 'situation' (see rules). Score fit 0-100 against the candidate's \
@@ -108,7 +111,7 @@ JSON shape:
 }}]}}"""
 
 
-def discover(profile, brief: str, n: int = 8) -> list[dict]:
+def discover(profile, brief: str, n: int = 8, seen: list[str] | None = None) -> list[dict]:
     text = _run(
         DISCOVER_PROMPT.format(
             name=profile.name or "(not given)",
@@ -116,6 +119,7 @@ def discover(profile, brief: str, n: int = 8) -> list[dict]:
             targets="; ".join(profile.target_list()),
             brief=brief,
             n=n,
+            seen="\n".join(f"- {x}" for x in (seen or [])) or "(none)",
         )
     )
     return extract_json(text).get("opportunities", [])
@@ -157,6 +161,9 @@ JSON shape:
 
 
 def build_dossier(opp, profile) -> dict:
+    from . import people
+
+    known = people.find_people(opp.firm, opp.team)  # [] if no provider configured
     text = _run(
         DOSSIER_PROMPT.format(
             name=profile.name or "(not given)",
@@ -168,7 +175,8 @@ def build_dossier(opp, profile) -> dict:
             location=opp.location or "UK",
             why_now=opp.why_now,
             sources=", ".join(opp.source_urls) or "none",
-        ),
+        )
+        + people.prompt_block(known),
         max_searches=settings.JOBHUNTER_MAX_SEARCHES + 10,
     )
-    return extract_json(text)
+    return people.merge(extract_json(text), known)

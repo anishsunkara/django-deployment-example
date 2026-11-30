@@ -36,6 +36,7 @@ class Hunt(models.Model):
     brief = models.CharField(max_length=300, help_text="What to hunt for in this run")
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.RUNNING)
     error = models.TextField(blank=True)
+    scheduled = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -64,6 +65,7 @@ class Opportunity(models.Model):
         FAILED = "failed", "Failed"
 
     hunt = models.ForeignKey(Hunt, on_delete=models.CASCADE, related_name="opportunities")
+    dedupe_key = models.CharField(max_length=420, blank=True, db_index=True)
     firm = models.CharField(max_length=200)
     team = models.CharField(max_length=200, blank=True)
     role_title = models.CharField(max_length=200, blank=True)
@@ -85,6 +87,16 @@ class Opportunity(models.Model):
     class Meta:
         ordering = ["-fit_score", "firm"]
         verbose_name_plural = "opportunities"
+
+    @staticmethod
+    def make_key(firm: str, team: str = "") -> str:
+        norm = lambda x: " ".join("".join(c.lower() if c.isalnum() else " " for c in x).split())
+        return f"{norm(firm)}|{norm(team)}"
+
+    def save(self, *a, **kw):
+        if not self.dedupe_key:
+            self.dedupe_key = self.make_key(self.firm, self.team)
+        super().save(*a, **kw)
 
     def __str__(self):
         return f"{self.firm} - {self.team or self.role_title}"

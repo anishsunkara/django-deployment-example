@@ -34,8 +34,15 @@ def _guard(fn):
 def _run_hunt(hunt_id: int):
     hunt = Hunt.objects.get(pk=hunt_id)
     try:
-        found = research.discover(Profile.get(), hunt.brief)
+        seen_qs = Opportunity.objects.all()
+        seen = [f"{o.firm} - {o.team}".strip(" -") for o in seen_qs[:200]]
+        keys = set(seen_qs.values_list("dedupe_key", flat=True))
+        found = research.discover(Profile.get(), hunt.brief, seen=seen)
         for o in found:
+            key = Opportunity.make_key(o.get("firm", ""), o.get("team", ""))
+            if key in keys:
+                continue
+            keys.add(key)
             Opportunity.objects.create(
                 hunt=hunt,
                 firm=o.get("firm", "")[:200],
@@ -69,8 +76,8 @@ def _run_dossier(opp_id: int):
     opp.save()
 
 
-def start_hunt(brief: str, sync: bool = False) -> Hunt:
-    hunt = Hunt.objects.create(brief=brief)
+def start_hunt(brief: str, sync: bool = False, scheduled: bool = False) -> Hunt:
+    hunt = Hunt.objects.create(brief=brief, scheduled=scheduled)
     if sync:
         _run_hunt.__wrapped__(hunt.pk)
     else:

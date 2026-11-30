@@ -61,3 +61,60 @@ class FlowTests(TestCase):
         self.assertEqual((opp.stage, opp.notes), ("contacted", "n"))
         self.client.post(reverse("hunter:profile"), {"name": "Me", "background": "bg", "targets": "t"})
         self.assertEqual(Profile.get().name, "Me")
+
+
+class DedupeAndScheduleTests(TestCase):
+    @mock.patch("hunter.research.discover")
+    def test_second_run_only_adds_new(self, disc):
+        from django.core.management import call_command
+        from io import StringIO
+        Profile.objects.create(pk=1, targets="Healthcare IB")
+        a = dict(FAKE_DISCOVERY[0])
+        b = dict(a, firm="Beta Capital", fit_score=75)
+        disc.return_value = [a]
+        call_command("run_hunts", stdout=StringIO())
+        disc.return_value = [a, b, dict(b, fit_score=10, firm="Low Fit LLP")]
+        out = StringIO()
+        call_command("run_hunts", stdout=out)
+        self.assertEqual(Opportunity.objects.count(), 3)
+        text = out.getvalue()
+        self.assertIn("Beta Capital", text)
+        self.assertNotIn("Acme", text)       # already seen -> not reported
+        self.assertNotIn("Low Fit", text)    # below threshold -> not reported
+        self.assertTrue(Hunt.objects.filter(scheduled=True).exists())
+
+    def test_dismissed_stays_deduped(self):
+        h = Hunt.objects.create(brief="b")
+        Opportunity.objects.create(hunt=h, firm="Acme Partners!", team="Healthcare  M&A", stage="dismissed")
+        self.assertEqual(Opportunity.make_key("acme partners", "healthcare m&a"),
+                         Opportunity.objects.get().dedupe_key)
+
+
+class PeopleTests(TestCase):
+    def test_merge_adds_unseen_and_dedupes(self):
+        from . import people
+        d = {"key_people": [{"name": "Jane Doe", "title": "MD", "confidence": "verified"}]}
+        known = [{"name": "jane doe", "title": "MD", "linkedin_url": "https://l/jane", "source": "apollo"},
+                 {"name": "Bob Roe", "title": "Head of X", "linkedin_url": "", "source": "apollo"}]
+        out = people.merge(d, known)
+        self.assertEqual([p["name"] for p in out["key_people"]], ["Jane Doe", "Bob Roe"])
+        self.assertEqual(out["key_people"][0]["source_url"], "https://l/jane")
+        self.assertEqual(out["key_people"][1]["confidence"], "unverified")
+
+    def test_no_provider_returns_empty(self):
+        from . import people
+        with self.settings(PEOPLE_PROVIDER="", APOLLO_API_KEY=""):
+            self.assertEqual(people.find_people("Acme"), [])
+
+    @mock.patch("hunter.people._apollo_post")
+    def test_apollo_parsing(self, post):
+        from . import people
+        post.side_effect = [
+            {"organizations": [{"id": "o1", "name": "Acme"}]},
+            {"people": [{"first_name": "Jane", "last_name_obfuscated": "D**", "title": "MD",
+                         "linkedin_url": "https://l/j"}, {"title": "no name"}]},
+        ]
+        with self.settings(PEOPLE_PROVIDER="apollo", APOLLO_API_KEY="k"):
+            r = people.find_people("Acme", "Healthcare")
+        self.assertEqual(r[0]["name"], "Jane D**")
+        self.assertEqual(len(r), 1)
