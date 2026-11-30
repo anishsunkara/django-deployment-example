@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% block refresh %}{% endblock %}
+<title>{% block title %}Job Hunter{% endblock %}</title>
+<style>
+:root{--bg:#f7f7f5;--fg:#1c1c1a;--mut:#6b6b66;--card:#fff;--bd:#e2e2dc;--ac:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#141413;--fg:#ecece8;--mut:#9a9a92;--card:#1d1d1b;--bd:#33332f;--ac:#7aa2ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+a{color:var(--ac)}h1{font-size:22px;margin:8px 0 16px}h2{font-size:17px;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin:10px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.mut{color:var(--mut)}.small{font-size:13px}
+.pill{display:inline-block;border:1px solid var(--bd);border-radius:99px;padding:1px 9px;font-size:12px;color:var(--mut)}
+.score{font-weight:700;font-size:20px}
+input,textarea,select,button{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px}
+textarea{width:100%;min-height:90px}input[type=text]{width:100%}
+button{cursor:pointer;background:var(--ac);color:#fff;border-color:var(--ac)}button.sec{background:transparent;color:var(--fg);border-color:var(--bd)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:top;font-size:14px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.msg{white-space:pre-wrap;background:var(--bg);border:1px dashed var(--bd);border-radius:8px;padding:10px}
+details summary{cursor:pointer;font-weight:600}
+</style></head><body><main>
+<div class="row"><a href="{% url 'hunter:dashboard' %}" style="text-decoration:none"><strong>Job Hunter</strong></a>
+<span class="mut small">UK investment banking &amp; healthcare leadership</span></div>
+{% block content %}{% endblock %}
+</main></body></html>

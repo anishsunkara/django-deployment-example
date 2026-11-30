@@ -1,0 +1,40 @@
+{% extends "hunter/base.html" %}
+{% block refresh %}{% if running %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
+{% block content %}
+<h1>Opportunities</h1>
+
+{% if running %}<div class="card warn">Research running - this page refreshes itself. A hunt usually takes a few minutes.</div>{% endif %}
+{% for h in hunts %}{% if h.status == "failed" %}<div class="card bad">Hunt "{{ h.brief }}" failed: {{ h.error }}</div>{% endif %}{% endfor %}
+
+<div class="card">
+  <form method="post" action="{% url 'hunter:new_hunt' %}">{% csrf_token %}
+    <label class="small mut">Hunt brief (blank = all your targets)</label>
+    <div class="row" style="flex-wrap:nowrap"><input type="text" name="brief" placeholder="e.g. Healthcare M&amp;A coverage, MD/Director level, London mid-market">
+    <button>Hunt</button></div>
+  </form>
+</div>
+
+<details class="card" {% if not profile.background %}open{% endif %}><summary>Your profile {% if not profile.background %}<span class="warn small">- add your background for useful fit scoring</span>{% endif %}</summary>
+  <form method="post" action="{% url 'hunter:profile' %}">{% csrf_token %}
+    <p><label class="small mut">Name</label><input type="text" name="name" value="{{ profile.name }}"></p>
+    <p><label class="small mut">Background (roles, sectors, deals, qualifications)</label><textarea name="background">{{ profile.background }}</textarea></p>
+    <p><label class="small mut">Targets (one per line)</label><textarea name="targets">{{ profile.targets }}</textarea></p>
+    <button>Save profile</button>
+  </form>
+</details>
+
+<p class="small">
+  <a href="{% url 'hunter:dashboard' %}">Active</a>{% for v,l in stages %} &middot; <a href="?stage={{ v }}">{{ l }}</a>{% endfor %}
+</p>
+
+{% for o in opps %}
+<a href="{% url 'hunter:opportunity' o.pk %}" style="text-decoration:none;color:inherit">
+<div class="card"><div class="row"><div>
+  <strong>{{ o.firm }}</strong>{% if o.team %} - {{ o.team }}{% endif %}<br>
+  <span class="pill">{{ o.get_kind_display }}</span> <span class="pill">{{ o.get_stage_display }}</span>
+  {% if o.dossier_status == "done" %}<span class="pill ok">dossier</span>{% endif %}
+  <span class="mut small">{{ o.location }}{% if o.role_title %} &middot; {{ o.role_title }}{% endif %}</span>
+</div><div class="score">{{ o.fit_score }}</div></div>
+<div class="small mut" style="margin-top:6px">{{ o.why_now|truncatechars:220 }}</div></div></a>
+{% empty %}<p class="mut">Nothing yet. Fill in your profile, then run a hunt.</p>{% endfor %}
+{% endblock %}

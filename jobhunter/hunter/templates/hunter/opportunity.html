@@ -1,0 +1,56 @@
+{% extends "hunter/base.html" %}
+{% block refresh %}{% if o.dossier_status == "running" %}<meta http-equiv="refresh" content="8">{% endif %}{% endblock %}
+{% block title %}{{ o.firm }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'hunter:dashboard' %}">&larr; All opportunities</a></p>
+<div class="row"><h1>{{ o.firm }}{% if o.team %} - {{ o.team }}{% endif %}</h1><div class="score">Fit {{ o.fit_score }}</div></div>
+<p><span class="pill">{{ o.get_kind_display }}</span> {% if o.role_title %}<span class="pill">{{ o.role_title }}</span>{% endif %} <span class="pill">{{ o.location }}</span></p>
+
+<div class="card"><strong>Why it fits</strong><p>{{ o.fit_rationale }}</p><strong>Why now</strong><p>{{ o.why_now }}</p>
+{% for u in o.source_urls %}<div class="small"><a href="{{ u }}" rel="noopener noreferrer" target="_blank">{{ u|truncatechars:90 }}</a></div>{% endfor %}</div>
+
+<div class="card"><form method="post" action="{% url 'hunter:update' o.pk %}">{% csrf_token %}
+  <div class="row"><select name="stage">{% for v,l in stages %}<option value="{{ v }}" {% if v == o.stage %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="sec">Save</button></div>
+  <p><textarea name="notes" placeholder="Notes: who you contacted, what they said...">{{ o.notes }}</textarea></p>
+</form></div>
+
+<h2>Outreach dossier</h2>
+{% if o.dossier_status == "running" %}<div class="card warn">Building dossier - researching people, deals and clients. This refreshes automatically.</div>
+{% else %}
+<form method="post" action="{% url 'hunter:build_dossier' o.pk %}">{% csrf_token %}
+<button>{% if o.dossier_status == "done" %}Rebuild dossier{% else %}Build dossier{% endif %}</button>
+{% if o.dossier_built %}<span class="mut small"> last built {{ o.dossier_built|date:"j M Y H:i" }}</span>{% endif %}</form>
+{% if o.dossier_status == "failed" %}<div class="card bad">Failed: {{ o.dossier_error }}</div>{% endif %}
+{% endif %}
+
+{% if d %}
+<div class="card"><strong>Firm</strong><p>{{ d.firm_overview }}</p><strong>Team</strong><p>{{ d.team_overview }}</p>
+<strong>Typical clients</strong><p>{{ d.typical_clients }}</p>
+{% if d.sector_focus %}<p>{% for s in d.sector_focus %}<span class="pill">{{ s }}</span> {% endfor %}</p>{% endif %}</div>
+
+{% if d.key_people %}<h2>Who to know</h2><div class="card" style="overflow-x:auto"><table>
+<tr><th>Name</th><th>Role</th><th>Background</th><th>Confidence</th></tr>
+{% for p in d.key_people %}<tr>
+<td>{% if p.source_url %}<a href="{{ p.source_url }}" rel="noopener noreferrer" target="_blank">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</td>
+<td>{{ p.title }}<br><span class="mut small">{{ p.relationship }}</span></td><td>{{ p.background }}</td>
+<td class="{% if p.confidence == 'verified' %}ok{% elif p.confidence == 'unverified' %}bad{% else %}warn{% endif %}">{{ p.confidence }}</td></tr>{% endfor %}</table></div>{% endif %}
+
+{% if d.recent_deals %}<h2>Recent deals</h2><div class="card" style="overflow-x:auto"><table>
+<tr><th>Deal</th><th>Date</th><th>Role / size</th><th>People</th></tr>
+{% for x in d.recent_deals %}<tr>
+<td>{% if x.source_url %}<a href="{{ x.source_url }}" rel="noopener noreferrer" target="_blank">{{ x.deal }}</a>{% else %}{{ x.deal }}{% endif %}<br><span class="mut small">{{ x.sector }}</span></td>
+<td>{{ x.date }}</td><td>{{ x.firm_role }}<br><span class="mut small">{{ x.size }}</span></td><td>{{ x.people_involved|join:", " }}</td></tr>{% endfor %}</table></div>{% endif %}
+
+{% if d.momentum_and_signals %}<h2>Signals</h2><div class="card"><ul>{% for s in d.momentum_and_signals %}<li>{{ s }}</li>{% endfor %}</ul></div>{% endif %}
+{% if d.risks_or_flags %}<h2>Flags</h2><div class="card warn"><ul>{% for s in d.risks_or_flags %}<li>{{ s }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% with op=d.outreach_plan %}{% if op %}<h2>Outreach plan</h2><div class="card">
+<p><strong>First contact:</strong> {{ op.first_contact }}</p><p><strong>Angle:</strong> {{ op.angle }}</p>
+<ul>{% for t in op.talking_points %}<li>{{ t }}</li>{% endfor %}</ul>
+<strong>Draft message</strong><div class="msg">{{ op.draft_message }}</div></div>{% endif %}{% endwith %}
+
+{% if d.gaps %}<h2>Not verified</h2><div class="card mut small"><ul>{% for s in d.gaps %}<li>{{ s }}</li>{% endfor %}</ul>
+Check names and titles against the firm's site or LinkedIn before you send anything.</div>{% endif %}
+{% endif %}
+{% endblock %}
