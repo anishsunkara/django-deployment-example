@@ -1,0 +1,5 @@
+# Personal job-search data stays local (this repo is public)
+profile.md
+opportunities.json
+dossiers/*
+!dossiers/.gitkeep

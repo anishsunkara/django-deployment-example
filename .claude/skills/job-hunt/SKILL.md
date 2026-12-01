@@ -8,7 +8,7 @@ description: Hunt for job opportunities that fit the user's profile (UK investme
 Research with the web search tool (load it with ToolSearch `select:WebSearch` if it is deferred), score fit, save new matches.
 
 ## Steps
-1. Read `jobhunt/profile.md`. If the Background section is empty, ask the user for it before searching: fit scores are meaningless without it.
+1. Read `jobhunt/profile.md` (if missing, copy `jobhunt/profile.example.md` to it first). If the Background section is empty, ask the user for it before searching: fit scores are meaningless without it.
 2. Run `python3 jobhunt/tracker.py seen` and treat every line as already found: do not return those firm/team pairs again (a genuinely different team at the same firm is fine).
 3. Decide the brief: the user's request if given, otherwise one pass per target in the profile.
 4. Search. Use several searches per target, not one. Good angles:

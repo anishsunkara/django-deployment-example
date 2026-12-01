@@ -10,3 +10,7 @@ Runs inside a Claude Code session using its built-in web search. No API key, no 
 Daily: ask Claude to schedule `/job-hunt` as a recurring task. Commit `jobhunt/` to keep your tracker.
 Names/titles come from web search: verify before contacting anyone.
 (The Django app in `jobhunter/` is the standalone web version of the same idea.)
+
+## Privacy
+This repo is public. `jobhunt/profile.md`, `opportunities.json` and `dossiers/` are git-ignored so your CV and search stay local.
+First time: `cp jobhunt/profile.example.md jobhunt/profile.md` and fill it in (the tracker creates `opportunities.json` itself).
